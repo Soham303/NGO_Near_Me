@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { FoodRescueProvider } from "@/lib/store";
-import { RoleSwitcherBanner } from "@/components/ui/RoleSwitcherBanner";
 import { Navbar } from "@/components/layout/Navbar";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 
@@ -30,7 +29,6 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased min-h-screen flex flex-col bg-neutral-bg text-neutral-text font-sans pb-16 md:pb-0">
         <FoodRescueProvider>
-          <RoleSwitcherBanner />
           <Navbar />
           <main className="flex-1 w-full">{children}</main>
           <MobileTabBar />
