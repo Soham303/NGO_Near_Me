@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useFoodRescue } from '@/lib/store';
 import { NotificationCenter } from '@/components/ui/NotificationCenter';
 import {
@@ -22,6 +22,7 @@ import {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { currentUser, activeHotel, isAuthenticated, signOut } = useFoodRescue();
   const [showMenu, setShowMenu] = useState(false);
 
@@ -182,6 +183,7 @@ export function Navbar() {
                     onClick={async () => {
                       setShowMenu(false);
                       await signOut();
+                      router.push('/');
                     }}
                     className="flex items-center gap-2 w-full p-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-all mt-1"
                   >
