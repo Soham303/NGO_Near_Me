@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
-import { StatusTimeline } from '@/components/ui/StatusTimeline';
+import { ListingProgressBar } from '@/components/ui/ListingProgressBar';
 import { HotelRankingsWidget } from '@/components/leaderboard/HotelRankingsWidget';
 import {
   UtensilsCrossed,
@@ -133,17 +133,9 @@ export default function NGOActivePickupsPage() {
                   </div>
                 </div>
 
-                {/* Stepper */}
+                {/* Progress Loading Bar */}
                 <div className="mt-4 pt-3 border-t border-neutral-border/70">
-                  <StatusTimeline
-                    currentStatus={pickup.status}
-                    timestamps={{
-                      claimed_at: pickup.claimed_at,
-                      started_at: pickup.started_at,
-                      collected_at: pickup.collected_at,
-                      completed_at: pickup.completed_at,
-                    }}
-                  />
+                  <ListingProgressBar listingStatus={pickup.listing?.status || 'claimed'} pickup={pickup} />
                 </div>
 
                 {/* Assigned volunteer detail */}

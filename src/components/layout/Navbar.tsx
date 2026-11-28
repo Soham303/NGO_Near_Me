@@ -28,11 +28,16 @@ export function Navbar() {
   const getNavLinks = () => {
     switch (currentUser.role) {
       case 'hotel':
+      case 'guest':
         return [
           { href: '/hotel/post', label: 'Post Surplus', icon: PlusCircle },
           { href: '/hotel/listings', label: 'My Listings', icon: UtensilsCrossed },
-          { href: `/hotel/impact`, label: 'Impact Passport', icon: Trophy },
-          { href: `/hotel/${activeHotel.slug}`, label: 'Public View', icon: Building2 },
+          ...(currentUser.role === 'hotel'
+            ? [
+                { href: `/hotel/impact`, label: 'Impact Passport', icon: Trophy },
+                { href: `/hotel/${activeHotel.slug}`, label: 'Public View', icon: Building2 },
+              ]
+            : []),
         ];
       case 'ngo':
         return [

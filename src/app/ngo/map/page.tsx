@@ -57,10 +57,10 @@ export default function NGOMapDiscoveryPage() {
   const handleConfirmClaim = async () => {
     if (!selectedListing) return;
 
-    const result = await claimListing(selectedListing.id, activeNGO.id, selectedVolunteerId);
+    const result = await claimListing(selectedListing.id, activeNGO.id);
 
     if (result.success) {
-      setClaimSuccess(`Successfully claimed ${selectedListing.portions_listed} portions! Assigned to volunteer.`);
+      setClaimSuccess(`Accepted ${selectedListing.portions_listed} portions! Waiting for donor to choose delivery or volunteer.`);
       setTimeout(() => {
         setShowClaimModal(false);
         setClaimSuccess(null);
@@ -330,27 +330,9 @@ export default function NGOMapDiscoveryPage() {
                   <p className="font-semibold text-primary">{selectedListing.portions_listed} Portions ({selectedListing.diet})</p>
                 </div>
 
-                {/* Volunteer selection */}
-                <div>
-                  <label className="block text-xs font-bold text-neutral-text uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                    <Bike className="w-3.5 h-3.5 text-primary" />
-                    <span>Assign Pickup Volunteer / Collector</span>
-                  </label>
-                  <select
-                    value={selectedVolunteerId}
-                    onChange={(e) => setSelectedVolunteerId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-border bg-white outline-none font-medium"
-                  >
-                    {volunteers.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} ({v.vehicle || 'Standard transport'})
-                      </option>
-                    ))}
-                  </select>
-                  <span className="text-[11px] text-neutral-muted mt-1 block">
-                    The collector will receive instant route coordinates and wake-lock instructions.
-                  </span>
-                </div>
+                <p className="text-xs text-neutral-muted">
+                  Once accepted, the hotel/donor will be notified to either deliver it themselves or assign a volunteer.
+                </p>
 
                 <div className="pt-2 flex items-center gap-2">
                   <button

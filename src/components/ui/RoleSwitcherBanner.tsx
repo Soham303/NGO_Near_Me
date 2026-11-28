@@ -3,7 +3,7 @@
 import React from 'react';
 import { useFoodRescue } from '@/lib/store';
 import { UserRole } from '@/types';
-import { Building2, HeartHandshake, Bike, Users, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Building2, HeartHandshake, Bike, Users, ShieldAlert, CheckCircle2, User } from 'lucide-react';
 
 export function RoleSwitcherBanner() {
   const { currentUser, switchRole, isSimulatingTrip, toggleTripSimulation, isAuthenticated } = useFoodRescue();
@@ -13,7 +13,13 @@ export function RoleSwitcherBanner() {
       role: 'hotel',
       label: 'Hotel / Donor',
       icon: <Building2 className="w-3.5 h-3.5" />,
-      desc: 'Post surplus <30s, live ETA map, impact passport',
+      desc: 'Post surplus <30s, choose delivery, impact passport',
+    },
+    {
+      role: 'guest',
+      label: 'Guest Donor',
+      icon: <User className="w-3.5 h-3.5" />,
+      desc: 'Normal users posting surplus food with same flow',
     },
     {
       role: 'ngo',
