@@ -4,21 +4,42 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
 import { CountdownPill } from '@/components/ui/CountdownPill';
-import { StatusTimeline } from '@/components/ui/StatusTimeline';
+import { ListingProgressBar } from '@/components/ui/ListingProgressBar';
 import { HotelRankingsWidget } from '@/components/leaderboard/HotelRankingsWidget';
 import {
   UtensilsCrossed,
   PlusCircle,
-  Clock,
   ArrowRight,
-  AlertTriangle,
-  Building2,
   XCircle,
-  CheckCircle2
+  Truck,
+  Bike,
+  Sparkles,
+  CheckCircle2,
+  PackageCheck
 } from 'lucide-react';
 
+function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+}
+
 export default function HotelListingsPage() {
-  const { listings, pickups, cancelListing, activeHotel } = useFoodRescue();
+  const {
+    listings,
+    pickups,
+    ngos,
+    cancelListing,
+    chooseDeliveryMode,
+    markFoodPickedUp,
+    markFoodDelivered,
+    activeHotel,
+    currentUser
+  } = useFoodRescue();
   const [filterTab, setFilterTab] = useState<'all' | 'posted' | 'claimed' | 'completed'>('all');
 
   // Filter listings for active hotel strictly
@@ -57,7 +78,7 @@ export default function HotelListingsPage() {
           <div className="flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider">
             <span>{activeHotel.name}</span>
             <span className="text-gray-300">•</span>
-            <span>Kitchen Dashboard</span>
+            <span>{currentUser.role === 'guest' ? 'Guest Donor Dashboard' : 'Kitchen Dashboard'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-neutral-text mt-1">
             My Surplus Listings
@@ -204,19 +225,107 @@ export default function HotelListingsPage() {
                   </div>
                 </div>
 
-                {/* Status Stepper Timeline if claimed or in progress */}
-                {relatedPickup && (
-                  <div className="mt-4 pt-3 border-t border-neutral-border/70">
-                    <StatusTimeline
-                      currentStatus={relatedPickup.status}
-                      timestamps={{
-                        posted_at: listing.created_at,
-                        claimed_at: relatedPickup.claimed_at,
-                        started_at: relatedPickup.started_at,
-                        collected_at: relatedPickup.collected_at,
-                        completed_at: relatedPickup.completed_at,
-                      }}
-                    />
+                {/* Progress Loading Bar */}
+                <div className="mt-4 pt-3 border-t border-neutral-border/70">
+                  <ListingProgressBar listingStatus={listing.status} pickup={relatedPickup} />
+                </div>
+
+                {/* Delivery Choice Prompt when NGO has accepted and delivery mode is not chosen yet */}
+                {relatedPickup && relatedPickup.status === 'claimed' && !relatedPickup.delivery_mode && (() => {
+                  const targetNgo = ngos.find((n) => n.id === relatedPickup.ngo_id);
+                  const distKm =
+                    targetNgo && listing.lat && listing.lng
+                      ? calcDistanceKm(listing.lat, listing.lng, targetNgo.lat, targetNgo.lng)
+                      : calcDistanceKm(activeHotel.lat || 18.5362, activeHotel.lng || 73.894, targetNgo?.lat || 18.5365, targetNgo?.lng || 73.8935);
+                  const isNearby = distKm <= 5.0;
+
+                  return (
+                    <div className="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200">
+                      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                        <div>
+                          <p className="text-xs font-black text-amber-900">
+                            🎉 {relatedPickup.ngo_name || 'An NGO'} has accepted your surplus request!
+                          </p>
+                          <p className="text-[11px] text-amber-800 mt-0.5">
+                            Choose how you want this food delivered ({distKm} km away):
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => chooseDeliveryMode(relatedPickup.id, 'self_delivery')}
+                          className="p-3 rounded-xl bg-white border-2 border-emerald-500 text-left hover:bg-emerald-50 transition-all shadow-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-xs font-black text-emerald-800 flex items-center gap-1.5">
+                              <Truck className="w-4 h-4 text-emerald-600" />
+                              <span>Deliver Yourself</span>
+                            </span>
+                            {isNearby && (
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                                Recommended
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-neutral-muted">
+                            Drop off directly at {relatedPickup.ngo_name || 'the NGO'} ({distKm} km).
+                          </p>
+                          <p className="text-[11px] font-bold text-emerald-700 mt-1 flex items-center gap-1">
+                            <Sparkles className="w-3 h-3" />
+                            <span>+25 Extra Leaderboard Points</span>
+                          </p>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => chooseDeliveryMode(relatedPickup.id, 'volunteer')}
+                          className="p-3 rounded-xl bg-white border border-neutral-border text-left hover:border-primary hover:bg-primary-subtle transition-all shadow-xs"
+                        >
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <Bike className="w-4 h-4 text-primary" />
+                            <span className="text-xs font-black text-neutral-text">Assign a Volunteer</span>
+                          </div>
+                          <p className="text-[11px] text-neutral-muted">
+                            Creates an open pickup request on the Volunteer dashboard for collection.
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Self-Delivery Progress Prompts */}
+                {relatedPickup && relatedPickup.delivery_mode === 'self_delivery' && relatedPickup.status === 'on_the_way' && (
+                  <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-emerald-900">
+                      Self-Delivery Active (+{relatedPickup.bonus_points || 25} pts): Ready to mark food picked up/dispatched?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => markFoodPickedUp(relatedPickup.id)}
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 flex items-center gap-1.5"
+                    >
+                      <PackageCheck className="w-3.5 h-3.5" />
+                      <span>Food Picked Up / On Way</span>
+                    </button>
+                  </div>
+                )}
+
+                {relatedPickup && relatedPickup.delivery_mode === 'self_delivery' && relatedPickup.status === 'collected' && (
+                  <div className="mt-4 p-3 rounded-xl bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-teal-900">
+                      Confirm once food has been handed over at {relatedPickup.ngo_name || 'the NGO'}:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => markFoodDelivered(relatedPickup.id)}
+                      className="px-3.5 py-2 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Mark Food Delivered</span>
+                    </button>
                   </div>
                 )}
               </div>
