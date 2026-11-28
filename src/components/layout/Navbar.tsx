@@ -110,20 +110,10 @@ export function Navbar() {
 
         {/* Right side items */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {!isAuthenticated && (
-            <Link
-              href="/auth"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-xs transition-all"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Sign In</span>
-            </Link>
-          )}
-
           {/* Notification bell */}
           <NotificationCenter />
 
-          {/* User Profile Pill & Actions */}
+          {/* User Profile Pill & Actions (Single Sign In / Sign Out in top-right roles menu) */}
           <div className="relative">
             <div
               onClick={() => setShowMenu(!showMenu)}
@@ -137,13 +127,15 @@ export function Navbar() {
               <div className="hidden lg:block text-left">
                 <div className="flex items-center gap-1">
                   <p className="text-xs font-bold text-neutral-text truncate max-w-[120px]">
-                    {currentUser.full_name}
+                    {isAuthenticated ? currentUser.full_name : 'Guest'}
                   </p>
                   {isAuthenticated && (
                     <span className="w-2 h-2 rounded-full bg-emerald-500" title="Authenticated session" />
                   )}
                 </div>
-                <p className="text-[10px] uppercase font-semibold text-primary">{currentUser.role}</p>
+                <p className="text-[10px] uppercase font-semibold text-primary">
+                  {isAuthenticated ? currentUser.role : 'Sign In / Roles'}
+                </p>
               </div>
             </div>
 
@@ -151,8 +143,12 @@ export function Navbar() {
             {showMenu && (
               <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-neutral-border p-2 z-50 animate-in fade-in slide-in-from-top-2">
                 <div className="p-2 border-b border-neutral-border/60 mb-1">
-                  <p className="text-xs font-bold text-neutral-text truncate">{currentUser.full_name}</p>
-                  <p className="text-[11px] text-neutral-muted truncate">{currentUser.email || 'No email'}</p>
+                  <p className="text-xs font-bold text-neutral-text truncate">
+                    {isAuthenticated ? currentUser.full_name : 'Not Signed In'}
+                  </p>
+                  {isAuthenticated && currentUser.email && (
+                    <p className="text-[11px] text-neutral-muted truncate">{currentUser.email}</p>
+                  )}
                   <div className="mt-1 flex items-center gap-1.5">
                     <span className="text-[10px] uppercase font-black px-1.5 py-0.5 rounded bg-primary-light text-primary">
                       {currentUser.role}
@@ -162,7 +158,7 @@ export function Navbar() {
                         <UserCheck className="w-3 h-3" /> Live
                       </span>
                     ) : (
-                      <span className="text-[10px] text-neutral-muted font-bold">Demo Profile</span>
+                      <span className="text-[10px] text-neutral-muted font-bold">Guest Mode</span>
                     )}
                   </div>
                 </div>
@@ -173,19 +169,21 @@ export function Navbar() {
                   className="flex items-center gap-2 w-full p-2 text-xs font-bold text-neutral-text hover:bg-neutral-bg rounded-lg transition-all"
                 >
                   <LogIn className="w-4 h-4 text-primary" />
-                  <span>Switch Account / Sign In</span>
+                  <span>{isAuthenticated ? 'Switch Account' : 'Sign In'}</span>
                 </Link>
 
-                <button
-                  onClick={async () => {
-                    setShowMenu(false);
-                    await signOut();
-                  }}
-                  className="flex items-center gap-2 w-full p-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-all mt-1"
-                >
-                  <LogOut className="w-4 h-4 text-rose-600" />
-                  <span>Sign Out</span>
-                </button>
+                {isAuthenticated && (
+                  <button
+                    onClick={async () => {
+                      setShowMenu(false);
+                      await signOut();
+                    }}
+                    className="flex items-center gap-2 w-full p-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-all mt-1"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-600" />
+                    <span>Sign Out</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
