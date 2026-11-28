@@ -110,68 +110,76 @@ export default function LeafletMapInner({
       return 'red';
     };
 
-    // 1. Plot Registered Pune Hotels with distinct pins
+    // 1. Plot Registered Pune Hotels with distinct, high-visibility pins
     if (showHotels) {
       hotels.forEach((hotel) => {
         const lat = hotel.lat && hotel.lat > 18.0 && hotel.lat < 19.5 ? hotel.lat : 18.5300 + (Math.random() - 0.5) * 0.04;
         const lng = hotel.lng && hotel.lng > 73.0 && hotel.lng < 74.5 ? hotel.lng : 73.8500 + (Math.random() - 0.5) * 0.04;
+        const shortName = (hotel.name || 'Hotel').length > 16 ? `${(hotel.name || 'Hotel').slice(0, 15)}…` : (hotel.name || 'Hotel');
 
         const hotelIconHtml = `
-          <div class="relative cursor-pointer hover:scale-110 transition-transform">
-            <div class="w-8 h-8 rounded-full bg-emerald-700 border-2 border-white shadow-md flex items-center justify-center text-white text-xs">
+          <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:translateY(-4px);">
+            <div style="width:42px;height:42px;border-radius:9999px;background:linear-gradient(135deg,#059669,#047857);border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(16,185,129,0.35),0 8px 16px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:20px;">
               🏨
             </div>
+            <span style="margin-top:3px;background:#065F46;color:#ffffff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:9999px;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.25);white-space:nowrap;letter-spacing:0.2px;">
+              ${shortName}
+            </span>
           </div>
         `;
 
         const hotelIcon = L.divIcon({
           html: hotelIconHtml,
           className: 'custom-hotel-pin',
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-          popupAnchor: [0, -16],
+          iconSize: [110, 62],
+          iconAnchor: [55, 24],
+          popupAnchor: [0, -24],
         });
 
-        const hotelMarker = L.marker([lat, lng], { icon: hotelIcon });
+        const hotelMarker = L.marker([lat, lng], { icon: hotelIcon, zIndexOffset: 300 });
         hotelMarker.bindPopup(`
           <div style="font-family: inherit; font-size: 13px; line-height: 1.4; min-width: 170px;">
             <strong style="color: #1F2933; font-size: 13px;">🏨 ${hotel.name}</strong><br/>
             <span style="color: #6B7280; font-size: 11px;">📍 ${hotel.address || 'Pune City'}</span><br/>
-            <span style="color: #2E7D32; font-weight: bold; font-size: 11px;">Registered Hotel Partner</span>
+            <span style="color: #059669; font-weight: bold; font-size: 11px;">Registered Hotel Partner</span>
           </div>
         `);
         layer.addLayer(hotelMarker);
       });
     }
 
-    // 2. Plot Registered Pune NGOs / Distribution Centers with distinct pins
+    // 2. Plot Registered Pune NGOs / Distribution Centers with distinct, high-visibility pins
     if (showNgos) {
       ngos.forEach((ngo) => {
         const lat = ngo.lat && ngo.lat > 18.0 && ngo.lat < 19.5 ? ngo.lat : 18.5150 + (Math.random() - 0.5) * 0.04;
         const lng = ngo.lng && ngo.lng > 73.0 && ngo.lng < 74.5 ? ngo.lng : 73.8350 + (Math.random() - 0.5) * 0.04;
+        const shortName = (ngo.name || 'NGO').length > 16 ? `${(ngo.name || 'NGO').slice(0, 15)}…` : (ngo.name || 'NGO');
 
         const ngoIconHtml = `
-          <div class="relative cursor-pointer hover:scale-110 transition-transform">
-            <div class="w-8 h-8 rounded-full bg-amber-600 border-2 border-white shadow-md flex items-center justify-center text-white text-xs">
+          <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:translateY(-4px);">
+            <div style="width:42px;height:42px;border-radius:9999px;background:linear-gradient(135deg,#F97316,#EA580C);border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(249,115,22,0.38),0 8px 16px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:20px;">
               🤝
             </div>
+            <span style="margin-top:3px;background:#9A3412;color:#ffffff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:9999px;border:1.5px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.25);white-space:nowrap;letter-spacing:0.2px;">
+              ${shortName}
+            </span>
           </div>
         `;
 
         const ngoIcon = L.divIcon({
           html: ngoIconHtml,
           className: 'custom-ngo-pin',
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-          popupAnchor: [0, -16],
+          iconSize: [110, 62],
+          iconAnchor: [55, 24],
+          popupAnchor: [0, -24],
         });
 
-        const ngoMarker = L.marker([lat, lng], { icon: ngoIcon });
+        const ngoMarker = L.marker([lat, lng], { icon: ngoIcon, zIndexOffset: 300 });
         ngoMarker.bindPopup(`
           <div style="font-family: inherit; font-size: 13px; line-height: 1.4; min-width: 170px;">
             <strong style="color: #1F2933; font-size: 13px;">🤝 ${ngo.name}</strong><br/>
             <span style="color: #6B7280; font-size: 11px;">📍 ${ngo.address || 'Pune City'}</span><br/>
-            <span style="color: #D97706; font-weight: bold; font-size: 11px;">Capacity: ${ngo.capacity_portions || 400} portions/day</span>
+            <span style="color: #EA580C; font-weight: bold; font-size: 11px;">Capacity: ${ngo.capacity_portions || 400} portions/day</span>
           </div>
         `);
         layer.addLayer(ngoMarker);
