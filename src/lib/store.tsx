@@ -109,8 +109,8 @@ const STORAGE_KEY = 'foodrescue_state_v2';
 export const DEFAULT_PUBLIC_PROFILE: Profile = {
   id: 'guest-public',
   role: 'public',
-  full_name: 'Public Supporter',
-  email: 'guest@foodrescue.org',
+  full_name: 'Guest',
+  email: '',
   phone: '',
   avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
   created_at: new Date().toISOString(),
@@ -184,51 +184,11 @@ export function computeRealtimeScores(
 export function FoodRescueProvider({ children }: { children: React.ReactNode }) {
   const isConfigured = useMemo(() => isSupabaseConfigured(), []);
 
-  // Auth & Session state - restore cached user synchronously to prevent profile switching glitches
-  const [currentUser, setCurrentUser] = useState<Profile>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('foodrescue_active_user');
-        if (cached) return JSON.parse(cached);
-      } catch {
-        // fallback
-      }
-    }
-    return DEFAULT_PUBLIC_PROFILE;
-  });
-  const [activeHotelOverride, setActiveHotelOverride] = useState<Hotel | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('foodrescue_active_hotel');
-        if (cached) return JSON.parse(cached);
-      } catch {
-        // fallback
-      }
-    }
-    return null;
-  });
-  const [activeNGOOverride, setActiveNGOOverride] = useState<NGO | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('foodrescue_active_ngo');
-        if (cached) return JSON.parse(cached);
-      } catch {
-        // fallback
-      }
-    }
-    return null;
-  });
-  const [activeVolunteerOverride, setActiveVolunteerOverride] = useState<Volunteer | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('foodrescue_active_volunteer');
-        if (cached) return JSON.parse(cached);
-      } catch {
-        // fallback
-      }
-    }
-    return null;
-  });
+  // Auth & Session state - start logged out by default until an active session is verified
+  const [currentUser, setCurrentUser] = useState<Profile>(DEFAULT_PUBLIC_PROFILE);
+  const [activeHotelOverride, setActiveHotelOverride] = useState<Hotel | null>(null);
+  const [activeNGOOverride, setActiveNGOOverride] = useState<NGO | null>(null);
+  const [activeVolunteerOverride, setActiveVolunteerOverride] = useState<Volunteer | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
 
@@ -409,6 +369,15 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
               setActiveVolunteerOverride(userData.volunteer);
               if (typeof window !== 'undefined') localStorage.setItem('foodrescue_active_volunteer', JSON.stringify(userData.volunteer));
             }
+          }
+        } else if (isMounted) {
+          setIsAuthenticated(false);
+          setCurrentUser(DEFAULT_PUBLIC_PROFILE);
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('foodrescue_active_user');
+            localStorage.removeItem('foodrescue_active_hotel');
+            localStorage.removeItem('foodrescue_active_ngo');
+            localStorage.removeItem('foodrescue_active_volunteer');
           }
         }
       } catch (err) {
