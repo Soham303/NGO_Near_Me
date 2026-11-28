@@ -76,25 +76,57 @@ export default function AuthPage() {
   // Volunteer fields
   const [vehicle, setVehicle] = useState('Scooter with Thermal Crate (50L)');
 
-  // Quick fill demo credentials for convenience
-  const fillDemoCredentials = (role: UserRole) => {
+  // One-click fast demo login against Supabase Auth
+  const handleQuickDemoLogin = async (role: UserRole) => {
     setActiveTab(role);
-    if (role === 'hotel') {
-      setEmail('kitchen@grandpalace.com');
-      setPassword('RescuePass2026!');
-      setFullName('Chef Rajesh Nair');
-    } else if (role === 'ngo') {
-      setEmail('coordinator@robinhoodkitchen.org');
-      setPassword('RescuePass2026!');
-      setFullName('Sister Teresa Maria');
-    } else if (role === 'volunteer') {
-      setEmail('arun.k@volunteer.org');
-      setPassword('RescuePass2026!');
-      setFullName('Arun Kumar');
-    } else {
-      setEmail('supporter@foodrescue.org');
-      setPassword('RescuePass2026!');
-      setFullName('Priya Sharma');
+    setErrorMsg(null);
+
+    let demoEmail = 'supporter@foodrescue.org';
+    const demoPass = 'RescuePass2026!';
+
+    if (role === 'hotel') demoEmail = 'kitchen@grandpalace.com';
+    else if (role === 'ngo') demoEmail = 'coordinator@robinhoodkitchen.org';
+    else if (role === 'volunteer') demoEmail = 'arun.k@volunteer.org';
+    else if (role === 'guest') demoEmail = 'guest@foodrescue.org';
+
+    setEmail(demoEmail);
+    setPassword(demoPass);
+    setIsSubmitting(true);
+
+    try {
+      if (isConfigured) {
+        const res = await authService.signIn(demoEmail, demoPass);
+        if (res.profile) {
+          setCurrentUser(res.profile);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('foodrescue_active_user', JSON.stringify(res.profile));
+          }
+        }
+        await refreshData();
+        setSuccessMsg(`Signed in as ${res.profile?.full_name || role.toUpperCase()}! Redirecting...`);
+        setTimeout(() => {
+          const r = res.profile?.role || role;
+          if (r === 'hotel' || r === 'guest') router.push('/hotel/post');
+          else if (r === 'ngo') router.push('/ngo/map');
+          else if (r === 'volunteer') router.push('/volunteer/active');
+          else if (r === 'admin') router.push('/admin');
+          else router.push('/');
+        }, 600);
+      } else {
+        switchRole(role);
+        setSuccessMsg(`Preview Mode: Signed in as ${role.toUpperCase()}. Redirecting...`);
+        setTimeout(() => {
+          if (role === 'hotel' || role === 'guest') router.push('/hotel/post');
+          else if (role === 'ngo') router.push('/ngo/map');
+          else if (role === 'volunteer') router.push('/volunteer/active');
+          else router.push('/');
+        }, 500);
+      }
+    } catch (err: any) {
+      console.error('Quick login error:', err);
+      setErrorMsg(err.message || 'Quick login failed. Please check credentials.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -116,7 +148,7 @@ export default function AuthPage() {
         setSuccessMsg(`Welcome back, ${res.profile?.full_name || 'User'}! Redirecting...`);
         setTimeout(() => {
           const role = res.profile?.role || activeTab;
-          if (role === 'hotel') router.push('/hotel/post');
+          if (role === 'hotel' || role === 'guest') router.push('/hotel/post');
           else if (role === 'ngo') router.push('/ngo/map');
           else if (role === 'volunteer') router.push('/volunteer/active');
           else if (role === 'admin') router.push('/admin');
@@ -127,7 +159,7 @@ export default function AuthPage() {
         switchRole(activeTab);
         setSuccessMsg(`Preview Mode: Authenticated as ${activeTab.toUpperCase()}. Redirecting...`);
         setTimeout(() => {
-          if (activeTab === 'hotel') router.push('/hotel/post');
+          if (activeTab === 'hotel' || activeTab === 'guest') router.push('/hotel/post');
           else if (activeTab === 'ngo') router.push('/ngo/map');
           else if (activeTab === 'volunteer') router.push('/volunteer/active');
           else router.push('/');
@@ -164,16 +196,16 @@ export default function AuthPage() {
           fullName: fullName || email.split('@')[0],
           phone,
           role: activeTab,
-          hotelData: activeTab === 'hotel' ? {
-            name: hotelName || 'My Hotel Partner',
-            venueType,
+          hotelData: (activeTab === 'hotel' || activeTab === 'guest') ? {
+            name: activeTab === 'guest' ? (fullName || 'Guest Food Donor') : (hotelName || 'My Hotel Partner'),
+            venueType: activeTab === 'guest' ? 'hostel' : venueType,
             address: address || 'Koregaon Park Road, Pune - 411001',
             lat: getPuneCoordinates(address).lat,
             lng: getPuneCoordinates(address).lng,
-            rooms,
-            seats,
-            banquetCapacity: banquetCap,
-            eventsPerMonth,
+            rooms: activeTab === 'guest' ? 0 : rooms,
+            seats: activeTab === 'guest' ? 0 : seats,
+            banquetCapacity: activeTab === 'guest' ? 0 : banquetCap,
+            eventsPerMonth: activeTab === 'guest' ? 1 : eventsPerMonth,
             operatingDaysPerWeek: operatingDays,
           } : undefined,
           ngoData: activeTab === 'ngo' ? {
@@ -306,12 +338,13 @@ export default function AuthPage() {
           <label className="block text-[11px] font-bold text-neutral-muted uppercase tracking-wider mb-2">
             Select Your Account Persona / Role
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {[
               { role: 'hotel', label: 'Hotel / Donor', icon: Building2 },
+              { role: 'guest', label: 'Guest Donor', icon: User },
               { role: 'ngo', label: 'NGO Coordinator', icon: HeartHandshake },
-              { role: 'volunteer', label: 'Volunteer Collector', icon: Bike },
-              { role: 'public', label: 'Public Supporter', icon: Users },
+              { role: 'volunteer', label: 'Volunteer', icon: Bike },
+              { role: 'public', label: 'Public User', icon: Users },
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -333,41 +366,30 @@ export default function AuthPage() {
           </div>
         </div>
 
-        {/* Quick Credentials Preset Helper */}
-        <div className="mb-6 p-3 bg-neutral-bg rounded-xl border border-neutral-border flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-neutral-muted font-medium flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span>Fill Demo Credentials:</span>
+        {/* 1-Click Quick Demo Login */}
+        <div className="mb-6 p-3.5 bg-primary-subtle rounded-xl border border-primary-border flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-primary font-bold flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <span>1-Click Demo Login:</span>
           </span>
           <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('hotel')}
-              className="px-2 py-1 rounded bg-white border border-neutral-border text-[11px] font-bold text-neutral-text hover:bg-neutral-bg"
-            >
-              Hotel
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('ngo')}
-              className="px-2 py-1 rounded bg-white border border-neutral-border text-[11px] font-bold text-neutral-text hover:bg-neutral-bg"
-            >
-              NGO
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('volunteer')}
-              className="px-2 py-1 rounded bg-white border border-neutral-border text-[11px] font-bold text-neutral-text hover:bg-neutral-bg"
-            >
-              Volunteer
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoCredentials('public')}
-              className="px-2 py-1 rounded bg-white border border-neutral-border text-[11px] font-bold text-neutral-text hover:bg-neutral-bg"
-            >
-              Public
-            </button>
+            {[
+              { role: 'hotel', label: 'Hotel' },
+              { role: 'guest', label: 'Guest Donor' },
+              { role: 'ngo', label: 'NGO' },
+              { role: 'volunteer', label: 'Volunteer' },
+              { role: 'public', label: 'Public' },
+            ].map((item) => (
+              <button
+                key={item.role}
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleQuickDemoLogin(item.role as UserRole)}
+                className="px-3 py-1.5 rounded-lg bg-white border border-primary-border text-[11px] font-bold text-primary hover:bg-primary hover:text-white transition-all shadow-xs disabled:opacity-50"
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
 
