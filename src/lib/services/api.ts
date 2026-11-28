@@ -98,7 +98,7 @@ export const authService = {
       let ngo: NGO | null = null;
       let volunteer: Volunteer | null = null;
 
-      if (profile.role === 'hotel') {
+      if (profile.role === 'hotel' || profile.role === 'guest') {
         const { data: hData } = await supabase
           .from('hotels')
           .select('*')
@@ -217,7 +217,7 @@ export const authService = {
     let ngo: NGO | null = null;
     let volunteer: Volunteer | null = null;
 
-    if (params.role === 'hotel' && params.hotelData) {
+    if ((params.role === 'hotel' || params.role === 'guest') && params.hotelData) {
       const slug = params.hotelData.name
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -510,6 +510,9 @@ export const pickupsService = {
           updated_at: item.completed_at || item.collected_at || item.started_at || item.claimed_at,
         } : undefined,
         eta_minutes: item.eta_minutes,
+        delivery_mode: item.delivery_mode || undefined,
+        volunteer_accepted: item.volunteer_accepted ?? false,
+        bonus_points: item.bonus_points ?? 0,
         created_at: item.created_at,
       }));
     } catch (err) {
@@ -573,6 +576,57 @@ export const pickupsService = {
     await supabase.from('pickups').update({ status: 'cancelled', cancel_reason: 'Released by NGO' }).eq('id', pickupId);
     await supabase.from('listings').update({ status: 'posted' }).eq('id', listingId);
     return true;
+  },
+
+  async chooseDeliveryMode(pickupId: string, mode: 'self_delivery' | 'volunteer'): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const updates: any = {
+      delivery_mode: mode,
+      bonus_points: mode === 'self_delivery' ? 25 : 0,
+    };
+    if (mode === 'self_delivery') {
+      updates.status = 'on_the_way';
+      updates.started_at = new Date().toISOString();
+    } else {
+      updates.volunteer_accepted = false;
+    }
+    const { error } = await supabase.from('pickups').update(updates).eq('id', pickupId);
+    return !error;
+  },
+
+  async volunteerAcceptPickup(pickupId: string, volunteerId?: string): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const updates: any = {
+      volunteer_accepted: true,
+      status: 'on_the_way',
+      started_at: new Date().toISOString(),
+    };
+    if (volunteerId) updates.volunteer_id = volunteerId;
+    const { error } = await supabase.from('pickups').update(updates).eq('id', pickupId);
+    return !error;
+  },
+
+  async markFoodPickedUp(pickupId: string): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const { error } = await supabase
+      .from('pickups')
+      .update({ status: 'collected', collected_at: new Date().toISOString() })
+      .eq('id', pickupId);
+    return !error;
+  },
+
+  async markFoodDelivered(pickupId: string, listingId: string, portionsReceived?: number): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const updates: any = {
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+    };
+    if (portionsReceived !== undefined) updates.portions_received = portionsReceived;
+    const { error } = await supabase.from('pickups').update(updates).eq('id', pickupId);
+    if (!error && listingId) {
+      await supabase.from('listings').update({ status: 'completed' }).eq('id', listingId);
+    }
+    return !error;
   },
 
   async updatePickupLocation(pickupId: string, lat: number, lng: number, etaMinutes?: number) {

@@ -1,4 +1,4 @@
-export type UserRole = 'hotel' | 'ngo' | 'volunteer' | 'public' | 'admin';
+export type UserRole = 'hotel' | 'ngo' | 'volunteer' | 'public' | 'admin' | 'guest';
 export type OrgStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type VenueType = 'hotel' | 'restaurant' | 'banquet_hall' | 'hostel';
 export type FoodDiet = 'veg' | 'non_veg' | 'mixed';
@@ -110,6 +110,9 @@ export interface Pickup {
   created_at: string;
   current_location?: { lat: number; lng: number; accuracy_m?: number; updated_at: string };
   eta_minutes?: number;
+  delivery_mode?: 'self_delivery' | 'volunteer';
+  volunteer_accepted?: boolean;
+  bonus_points?: number;
 }
 
 export interface LocationPing {

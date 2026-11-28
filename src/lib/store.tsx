@@ -80,6 +80,10 @@ interface FoodRescueContextType {
   startTrip: (pickupId: string) => Promise<void>;
   recordPickupHandoff: (pickupId: string, inGeofence: boolean) => Promise<void>;
   submitCompletionReport: (pickupId: string, data: { portionsReceived: number; leftBehind: number; photoUrl: string; tags: string[] }) => Promise<void>;
+  chooseDeliveryMode: (pickupId: string, mode: 'self_delivery' | 'volunteer') => Promise<void>;
+  volunteerAcceptPickup: (pickupId: string, volunteerId?: string) => Promise<void>;
+  markFoodPickedUp: (pickupId: string) => Promise<void>;
+  markFoodDelivered: (pickupId: string) => Promise<void>;
   
   // Public actions
   toggleFollowHotel: (hotelId: string) => void;
@@ -227,11 +231,13 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
     if (activeHotelOverride) return activeHotelOverride;
     const owned = hotels.find((h) => h.owner_id === currentUser.id);
     if (owned) return owned;
-    if (currentUser.role === 'hotel') {
+    if (currentUser.role === 'hotel' || currentUser.role === 'guest') {
       return {
         id: 'hotel-' + currentUser.id,
         owner_id: currentUser.id,
-        name: currentUser.full_name ? `${currentUser.full_name}'s Kitchen` : 'Registered Kitchen Partner',
+        name: currentUser.role === 'guest'
+          ? (currentUser.full_name || 'Guest Food Donor')
+          : (currentUser.full_name ? `${currentUser.full_name}'s Kitchen` : 'Registered Kitchen Partner'),
         slug: 'hotel-' + currentUser.id.substring(0, 6),
         venue_type: 'hotel' as const,
         address: 'Pune, Maharashtra',
@@ -517,7 +523,17 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
       });
       return;
     }
-    const match = profiles.find((p) => p.role === role);
+    let match = profiles.find((p) => p.role === role);
+    if (!match && role === 'guest') {
+      match = {
+        id: '55555555-5555-4555-a555-555555555555',
+        role: 'guest',
+        full_name: 'Guest Food Donor',
+        email: 'guest@foodrescue.org',
+        phone: '',
+        created_at: new Date().toISOString(),
+      };
+    }
     if (match) {
       setCurrentUser(match);
       addNotification({
@@ -760,6 +776,102 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
       type: 'pickup',
     });
   }, [volunteers, addNotification]);
+
+  // Choose delivery mode (Hotel / Guest chooses Self-Delivery or Assign Volunteer)
+  const chooseDeliveryMode = useCallback(async (pickupId: string, mode: 'self_delivery' | 'volunteer') => {
+    if (isConfigured) {
+      await pickupsService.chooseDeliveryMode(pickupId, mode);
+    }
+    setPickups((prev) =>
+      prev.map((p) =>
+        p.id === pickupId
+          ? {
+              ...p,
+              delivery_mode: mode,
+              bonus_points: mode === 'self_delivery' ? 25 : 0,
+              status: mode === 'self_delivery' ? 'on_the_way' : p.status,
+              started_at: mode === 'self_delivery' ? new Date().toISOString() : p.started_at,
+              volunteer_accepted: mode === 'volunteer' ? false : p.volunteer_accepted,
+            }
+          : p
+      )
+    );
+    addNotification({
+      user_id: currentUser.id,
+      title: mode === 'self_delivery' ? 'Self-Delivery Selected (+25 Bonus Points)' : 'Volunteer Request Broadcast',
+      message: mode === 'self_delivery'
+        ? 'You chose to deliver directly to the NGO and earned +25 leaderboard points.'
+        : 'An open pickup request has been sent to Volunteers.',
+      type: 'pickup',
+    });
+  }, [isConfigured, currentUser.id, addNotification]);
+
+  // Volunteer accepts open pickup request
+  const volunteerAcceptPickup = useCallback(async (pickupId: string, volunteerId?: string) => {
+    const volId = volunteerId || activeVolunteer.id;
+    if (isConfigured) {
+      await pickupsService.volunteerAcceptPickup(pickupId, volId);
+    }
+    setPickups((prev) =>
+      prev.map((p) =>
+        p.id === pickupId
+          ? {
+              ...p,
+              volunteer_accepted: true,
+              volunteer_id: volId,
+              volunteer_name: activeVolunteer.name,
+              volunteer_phone: activeVolunteer.phone,
+              status: 'on_the_way',
+              started_at: new Date().toISOString(),
+            }
+          : p
+      )
+    );
+  }, [isConfigured, activeVolunteer]);
+
+  // Volunteer or Self-Delivering Hotel marks food as picked up
+  const markFoodPickedUp = useCallback(async (pickupId: string) => {
+    if (isConfigured) {
+      await pickupsService.markFoodPickedUp(pickupId);
+    }
+    setPickups((prev) =>
+      prev.map((p) =>
+        p.id === pickupId
+          ? {
+              ...p,
+              status: 'collected',
+              collected_at: new Date().toISOString(),
+            }
+          : p
+      )
+    );
+  }, [isConfigured]);
+
+  // Volunteer or Self-Delivering Hotel marks food as delivered
+  const markFoodDelivered = useCallback(async (pickupId: string) => {
+    const pickup = pickups.find((p) => p.id === pickupId);
+    const listingId = pickup?.listing_id || '';
+    const portions = pickup?.portions_received || pickup?.listing?.portions_listed || 0;
+
+    if (isConfigured) {
+      await pickupsService.markFoodDelivered(pickupId, listingId, portions);
+    }
+    setPickups((prev) =>
+      prev.map((p) =>
+        p.id === pickupId
+          ? {
+              ...p,
+              status: 'completed',
+              completed_at: new Date().toISOString(),
+              portions_received: p.portions_received || p.listing?.portions_listed || 0,
+            }
+          : p
+      )
+    );
+    if (listingId) {
+      setListings((prev) => prev.map((l) => (l.id === listingId ? { ...l, status: 'completed' } : l)));
+    }
+  }, [isConfigured, pickups]);
 
   // Volunteer starts trip
   const startTrip = useCallback(async (pickupId: string) => {
@@ -1062,6 +1174,10 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
         startTrip,
         recordPickupHandoff,
         submitCompletionReport,
+        chooseDeliveryMode,
+        volunteerAcceptPickup,
+        markFoodPickedUp,
+        markFoodDelivered,
         toggleFollowHotel,
         sendKudos,
         updateOrgStatus,
