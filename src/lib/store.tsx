@@ -138,20 +138,27 @@ export function computeRealtimeScores(
       (acc, p) => acc + (p.portions_received || p.listing?.portions_listed || 0),
       0
     );
+    const totalBonusPoints = hotelPickups.reduce(
+      (acc, p) => acc + (p.bonus_points || 0),
+      0
+    );
     const portionsListed = hotelListings.reduce((acc, l) => acc + (l.portions_listed || 0), 0);
-    const rescueRate = portionsListed > 0 ? Math.min(100, Math.round((portionsRescued / portionsListed) * 100)) : 100;
+    const rescueRate = portionsListed > 0 ? Math.min(100, Math.round((portionsRescued / portionsListed) * 100)) : 0;
     const completedCount = hotelPickups.length;
 
-    // Base score starts around 78 for verified partners, progressing with real donation volume
-    const baseScore = 78.0;
-    const pickupBonus = Math.min(12.0, completedCount * 2.5);
-    const volumeBonus = Math.min(9.5, portionsRescued / 20.0);
-    const composite = Number(Math.min(99.5, baseScore + pickupBonus + volumeBonus).toFixed(1));
+    let composite = 0;
+    if (completedCount > 0) {
+      const rescueComponent = (rescueRate / 100) * 40;
+      const pickupComponent = Math.min(30, completedCount * 6);
+      const volumeComponent = Math.min(20, portionsRescued / 10);
+      const selfDeliveryBonus = Math.min(10, totalBonusPoints / 5);
+      composite = Number(Math.min(100, rescueComponent + pickupComponent + volumeComponent + selfDeliveryBonus).toFixed(1));
+    }
 
     let tier: 'seed' | 'sprout' | 'canopy' | 'forest' = 'seed';
-    if (composite >= 90) tier = 'forest';
-    else if (composite >= 80) tier = 'canopy';
-    else if (composite >= 60) tier = 'sprout';
+    if (composite >= 85) tier = 'forest';
+    else if (composite >= 65) tier = 'canopy';
+    else if (composite >= 40) tier = 'sprout';
 
     return {
       id: `score-${h.id}`,
@@ -164,15 +171,15 @@ export function computeRealtimeScores(
       completed_pickups: completedCount,
       portions_rescued: portionsRescued,
       rescue_rate: rescueRate,
-      participation: Math.min(100, 80 + completedCount * 3),
-      listing_accuracy: 96,
-      handoff_quality: 95,
+      participation: completedCount > 0 ? Math.min(100, 40 + completedCount * 10) : 0,
+      listing_accuracy: completedCount > 0 ? 96 : 0,
+      handoff_quality: completedCount > 0 ? 95 : 0,
       left_behind: 0,
       composite,
       tier,
       rank_in_category: idx + 1,
-      eligible: true,
-      streak_weeks: Math.max(1, Math.floor(completedCount / 2) + 1),
+      eligible: completedCount > 0,
+      streak_weeks: completedCount > 0 ? Math.max(1, Math.floor(completedCount / 2) + 1) : 0,
       created_at: h.created_at || new Date().toISOString(),
     };
   });
@@ -331,10 +338,19 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
       if (fetchedHotels.length > 0) setHotels(fetchedHotels);
       if (fetchedNGOs.length > 0) setNgos(fetchedNGOs);
       if (fetchedVols.length > 0) setVolunteers(fetchedVols);
-      if (fetchedScores.length > 0) {
+      if (fetchedHotels.length > 0) {
+        const realtime = computeRealtimeScores(fetchedHotels, fetchedListings, fetchedPickups);
+        // Merge persisted DB snapshots if they have higher completed pickups, otherwise use realtime
+        const merged = realtime.map((rt) => {
+          const dbSnap = fetchedScores.find((s) => s.hotel_id === rt.hotel_id);
+          if (dbSnap && dbSnap.completed_pickups > rt.completed_pickups) {
+            return dbSnap;
+          }
+          return rt;
+        });
+        setScores(merged.sort((a, b) => b.composite - a.composite || b.portions_rescued - a.portions_rescued));
+      } else if (fetchedScores.length > 0) {
         setScores(fetchedScores);
-      } else if (fetchedHotels.length > 0) {
-        setScores(computeRealtimeScores(fetchedHotels, fetchedListings, fetchedPickups));
       }
       if (fetchedNews.length > 0) setNews(fetchedNews);
       if (fetchedFlags.length > 0) setFlags(fetchedFlags);
@@ -856,22 +872,22 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
     if (isConfigured) {
       await pickupsService.markFoodDelivered(pickupId, listingId, portions);
     }
-    setPickups((prev) =>
-      prev.map((p) =>
-        p.id === pickupId
-          ? {
-              ...p,
-              status: 'completed',
-              completed_at: new Date().toISOString(),
-              portions_received: p.portions_received || p.listing?.portions_listed || 0,
-            }
-          : p
-      )
+    const nextPickups = pickups.map((p) =>
+      p.id === pickupId
+        ? {
+            ...p,
+            status: 'completed' as const,
+            completed_at: new Date().toISOString(),
+            portions_received: p.portions_received || p.listing?.portions_listed || 0,
+          }
+        : p
     );
+    setPickups(nextPickups);
     if (listingId) {
       setListings((prev) => prev.map((l) => (l.id === listingId ? { ...l, status: 'completed' } : l)));
     }
-  }, [isConfigured, pickups]);
+    setScores(computeRealtimeScores(hotels, listings, nextPickups));
+  }, [isConfigured, pickups, hotels, listings]);
 
   // Volunteer starts trip
   const startTrip = useCallback(async (pickupId: string) => {

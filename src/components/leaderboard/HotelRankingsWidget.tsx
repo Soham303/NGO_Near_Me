@@ -42,9 +42,9 @@ export function HotelRankingsWidget({
     const score = scores.find((s) => s.hotel_id === hotel.id);
     const portionsRescued = score ? score.portions_rescued : 0;
     const completedPickups = score ? score.completed_pickups : 0;
-    const compositeScore = score ? score.composite : 78.0;
-    const tier = score ? score.tier : 'sprout';
-    const streak = score ? score.streak_weeks : 1;
+    const compositeScore = score ? score.composite : 0;
+    const tier = score ? score.tier : 'seed';
+    const streak = score ? score.streak_weeks : 0;
 
     return {
       hotelId: hotel.id,
