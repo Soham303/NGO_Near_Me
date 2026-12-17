@@ -621,8 +621,12 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
     return () => clearInterval(interval);
   }, [isSimulatingTrip]);
 
-  // Hotel post surplus action
+  // Hotel / Guest post surplus action
   const postListing = useCallback(async (listingData: Omit<Listing, 'id' | 'created_at' | 'status'>): Promise<Listing> => {
+    if (!isAuthenticated || !['hotel', 'guest', 'admin'].includes(currentUser.role)) {
+      throw new Error('Please sign in as a Hotel or Guest Donor to post surplus food.');
+    }
+
     if (isConfigured) {
       try {
         const created = await listingsService.createListing(listingData);
@@ -661,7 +665,7 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
     });
 
     return newListing;
-  }, [isConfigured, activeHotel, addNotification]);
+  }, [isAuthenticated, currentUser.role, isConfigured, activeHotel, addNotification]);
 
   // Cancel listing
   const cancelListing = useCallback(async (listingId: string): Promise<boolean> => {
@@ -684,6 +688,10 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
 
   // Atomic Claim procedure
   const claimListing = useCallback(async (listingId: string, ngoId: string, volunteerId?: string) => {
+    if (!isAuthenticated || !['ngo', 'admin'].includes(currentUser.role)) {
+      return { success: false, error: 'Please sign in as a verified NGO to claim surplus food.' };
+    }
+
     if (isConfigured) {
       try {
         const res = await pickupsService.claimListing(listingId, ngoId, volunteerId);
@@ -738,7 +746,7 @@ export function FoodRescueProvider({ children }: { children: React.ReactNode }) 
     });
 
     return { success: true, pickupId };
-  }, [isConfigured, listings, ngos, volunteers, refreshData, addNotification]);
+  }, [isAuthenticated, currentUser.role, isConfigured, listings, ngos, volunteers, refreshData, addNotification]);
 
   // Release claim (re-opens listing)
   const releaseClaim = useCallback(async (pickupId: string): Promise<boolean> => {
