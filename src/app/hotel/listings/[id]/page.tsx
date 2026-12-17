@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { StatusTimeline } from '@/components/ui/StatusTimeline';
 import { LeafletMap } from '@/components/map/LeafletMap';
 import { CountdownPill } from '@/components/ui/CountdownPill';
@@ -32,16 +33,19 @@ export default function ListingDetailPage() {
 
   if (!listing) {
     return (
+      <AuthGuard allowedRoles={['hotel', 'guest', 'admin']}>
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
         <h2 className="text-xl font-bold">Listing not found</h2>
         <Link href="/hotel/listings" className="text-primary mt-2 inline-block">
           &larr; Back to My Listings
         </Link>
       </div>
+      </AuthGuard>
     );
   }
 
   return (
+    <AuthGuard allowedRoles={['hotel', 'guest', 'admin']}>
     <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6">
       {/* Back button */}
       <button
@@ -239,5 +243,6 @@ export default function ListingDetailPage() {
         </div>
       </div>
     </div>
+    </AuthGuard>
   );
 }

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { ScoreRing } from '@/components/ui/ScoreRing';
 import { TierBadge } from '@/components/ui/TierBadge';
 import { HotelRankingsWidget } from '@/components/leaderboard/HotelRankingsWidget';
@@ -66,6 +67,7 @@ export default function HotelImpactPage() {
   };
 
   return (
+    <AuthGuard allowedRoles={['hotel', 'admin']}>
     <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -346,5 +348,6 @@ export default function HotelImpactPage() {
         />
       </div>
     </div>
+    </AuthGuard>
   );
 }

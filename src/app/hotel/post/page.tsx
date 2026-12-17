@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { FoodDiet } from '@/types';
 import {
   UtensilsCrossed,
@@ -114,6 +115,7 @@ export default function PostSurplusPage() {
   };
 
   return (
+    <AuthGuard allowedRoles={['hotel', 'guest', 'admin']}>
     <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6">
       {/* Toast */}
       {toastMessage && (
@@ -417,5 +419,6 @@ export default function PostSurplusPage() {
         </form>
       </div>
     </div>
+    </AuthGuard>
   );
 }
