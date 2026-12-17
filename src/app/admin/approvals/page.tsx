@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import {
   Building2,
   HeartHandshake,
@@ -25,6 +26,7 @@ export default function AdminApprovalsPage() {
   };
 
   return (
+    <AuthGuard allowedRoles={['admin']}>
     <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6">
       <Link
         href="/admin"
@@ -225,5 +227,6 @@ export default function AdminApprovalsPage() {
         )}
       </div>
     </div>
+    </AuthGuard>
   );
 }

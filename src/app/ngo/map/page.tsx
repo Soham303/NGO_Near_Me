@@ -24,7 +24,7 @@ import {
 
 export default function NGOMapDiscoveryPage() {
   const router = useRouter();
-  const { listings, activeNGO, volunteers, claimListing, pickups, hotels, ngos } = useFoodRescue();
+  const { listings, activeNGO, volunteers, claimListing, pickups, hotels, ngos, isAuthenticated, currentUser } = useFoodRescue();
 
   const [viewMode, setViewMode] = useState<'split' | 'map' | 'list'>('split');
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -48,7 +48,13 @@ export default function NGOMapDiscoveryPage() {
     return true;
   });
 
+  const canClaim = isAuthenticated && (currentUser.role === 'ngo' || currentUser.role === 'admin');
+
   const handleClaimInitiate = (listing: Listing) => {
+    if (!canClaim) {
+      router.push('/auth');
+      return;
+    }
     setSelectedListing(listing);
     setClaimError(null);
     setShowClaimModal(true);
@@ -247,7 +253,7 @@ export default function NGOMapDiscoveryPage() {
                         }}
                         className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-soft transition-all"
                       >
-                        1-Tap Claim
+                        {canClaim ? '1-Tap Claim' : 'Sign In to Claim'}
                       </button>
                     </div>
                   </div>

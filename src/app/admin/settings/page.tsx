@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { PlatformSettings } from '@/types';
 import {
   Settings,
@@ -60,6 +61,7 @@ export default function AdminSettingsPage() {
   const totalWeight = Object.values(formSettings.score_weights).reduce((a, b) => a + b, 0);
 
   return (
+    <AuthGuard allowedRoles={['admin']}>
     <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6">
       <Link
         href="/admin"
@@ -278,5 +280,6 @@ export default function AdminSettingsPage() {
         </div>
       </form>
     </div>
+    </AuthGuard>
   );
 }

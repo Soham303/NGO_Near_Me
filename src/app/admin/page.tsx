@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { CounterTile } from '@/components/ui/CounterTile';
 import { HotelRankingsWidget } from '@/components/leaderboard/HotelRankingsWidget';
 import {
@@ -34,6 +35,7 @@ export default function AdminDashboardPage() {
   const totalRescued = Math.max(totalRescuedFromPickups, scores.reduce((sum, s) => sum + s.portions_rescued, 0));
 
   return (
+    <AuthGuard allowedRoles={['admin']}>
     <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -193,5 +195,6 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
     </div>
+    </AuthGuard>
   );
 }

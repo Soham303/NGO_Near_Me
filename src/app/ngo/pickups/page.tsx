@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useFoodRescue } from '@/lib/store';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import { ListingProgressBar } from '@/components/ui/ListingProgressBar';
 import { HotelRankingsWidget } from '@/components/leaderboard/HotelRankingsWidget';
 import {
@@ -36,6 +37,7 @@ export default function NGOActivePickupsPage() {
   };
 
   return (
+    <AuthGuard allowedRoles={['ngo', 'admin']}>
     <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -208,5 +210,6 @@ export default function NGOActivePickupsPage() {
         />
       </div>
     </div>
+    </AuthGuard>
   );
 }
