@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 
 export default function HomePage() {
-  const { listings } = useFoodRescue();
+  const { listings, isAuthenticated, currentUser } = useFoodRescue();
+
+  const canPost = isAuthenticated && ['hotel', 'guest', 'admin'].includes(currentUser.role);
+  const canClaim = isAuthenticated && ['ngo', 'admin'].includes(currentUser.role);
+  const postHref = canPost ? '/hotel/post' : '/auth';
+  const claimHref = canClaim ? '/ngo/map' : '/auth';
 
   // Active open listings count
   const openListings = listings.filter((l) => l.status === 'posted');
@@ -46,7 +51,7 @@ export default function HomePage() {
             {/* Quick Action CTA buttons */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/hotel/post"
+                href={postHref}
                 className="px-6 py-3.5 rounded-xl bg-primary text-white font-bold text-sm shadow-card hover:bg-primary-hover hover:shadow-floating transition-all flex items-center gap-2"
               >
                 <Building2 className="w-4 h-4" />
@@ -136,10 +141,10 @@ export default function HomePage() {
                 </div>
 
                 <Link
-                  href="/ngo/map"
+                  href={claimHref}
                   className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-soft transition-all"
                 >
-                  Claim Food
+                  {canClaim ? 'Claim Food' : 'Sign In to Claim'}
                 </Link>
               </div>
             </div>
